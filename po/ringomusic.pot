@@ -961,6 +961,16 @@ msgid "The narrow layout"
 msgstr ""
 
 #: data/io.github.MedaiP90.RingoMusic.metainfo.xml
+msgid "This release makes RingoMusic use less memory."
+msgstr ""
+
+#: data/io.github.MedaiP90.RingoMusic.metainfo.xml
+msgid ""
+"The playback engine does not use the graphics card anymore. Its window is "
+"hidden, so it does not need it. The engine now uses about 40% less memory."
+msgstr ""
+
+#: data/io.github.MedaiP90.RingoMusic.metainfo.xml
 msgid "This release makes the mini player less intrusive."
 msgstr ""
 
