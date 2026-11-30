@@ -37,6 +37,7 @@ use crate::views::search::{SearchInit, SearchInput, SearchView};
 use crate::views::section_page;
 use crate::views::sections::{SectionsInit, SectionsInput, SectionsView};
 use crate::views::{home, made_for_you, new_releases};
+use crate::widgets::now_playing_mark;
 use crate::widgets::player_bar::{
     BarLayout, PlayerBar, PlayerBarInit, PlayerBarInput, TOGGLE_QUEUE,
 };
@@ -223,6 +224,7 @@ impl SimpleComponent for App {
         install_shared_state(&services);
         forward_state(core, &sender);
         forward_track_changes(core, &sender);
+        now_playing_mark::watch(core);
         publish_mpris(core, services.artwork(), &sender);
         register_actions(&sender);
         let catalog = SongCatalog::default();

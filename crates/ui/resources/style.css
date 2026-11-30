@@ -110,3 +110,34 @@ menubutton.cover-menu > button:checked {
   background-color: color-mix(in srgb, var(--cover-tint, var(--headerbar-bg-color)) 15%, var(--headerbar-bg-color));
   transition: background-color 600ms ease-in-out;
 }
+
+/* The mark of the playing song in a song row: bars over the lead. The bars move while the song
+   plays and stop at different heights while it is paused. GTK stops the animation when the user
+   turns off animations. */
+.now-playing-mark {
+  border-radius: 12px;
+  background-color: color-mix(in srgb, var(--view-bg-color) 75%, transparent);
+}
+.now-playing-mark .bar {
+  min-width: 3px;
+  min-height: 14px;
+  border-radius: 1px;
+  background-color: var(--accent-color);
+  transform-origin: center bottom;
+  animation: now-playing-bounce 0.8s ease-in-out infinite alternate;
+}
+.now-playing-mark .bar:nth-child(1) { transform: scaleY(0.5); animation-duration: 0.7s; }
+.now-playing-mark .bar:nth-child(2) { transform: scaleY(1); animation-duration: 0.95s; }
+.now-playing-mark .bar:nth-child(3) { transform: scaleY(0.7); animation-duration: 0.8s; }
+.now-playing-mark.paused .bar { animation: none; }
+
+@keyframes now-playing-bounce {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
+}
+
+/* The title of the playing song. */
+.playing-song {
+  color: var(--accent-color);
+  font-weight: bold;
+}

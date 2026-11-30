@@ -6,6 +6,7 @@
 pub mod artwork_image;
 pub mod detail_header;
 pub mod library_tile;
+pub mod now_playing_mark;
 pub mod player_bar;
 pub mod queue_row;
 pub mod song_carousel;

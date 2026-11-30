@@ -58,9 +58,11 @@ Copyright (C) 2026 RingoMusic contributors
   <releases>
     <release version="1.3.2" date="2026-11-30">
       <description>
-        <p>This release makes RingoMusic use less memory.</p>
+        <p>This release makes RingoMusic use less memory and shows which song plays in the song lists.</p>
         <ul>
           <li>The playback engine does not use the graphics card anymore. Its window is hidden, so it does not need it. The engine now uses about 40% less memory.</li>
+          <li>The song lists mark the song that plays. Small bars move over its artwork or track number, and its title shows in the accent color. The bars stop while the song is paused.</li>
+          <li>A click on the cover in the player opens the album of a library song also right after the start. Before, the album did not open when only a playlist held the song.</li>
         </ul>
       </description>
     </release>
