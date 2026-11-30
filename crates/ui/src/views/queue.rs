@@ -157,9 +157,6 @@ impl SimpleComponent for QueueView {
 
             #[wrap(Some)]
             set_content = &gtk::Stack {
-                #[watch]
-                set_visible_child_name: if model.snapshot.now.is_some() { "content" } else { "empty" },
-
                 add_named[Some("empty")] = &adw::StatusPage {
                     set_icon_name: Some("view-list-symbolic"),
                     set_title: &gettext("The queue is empty"),
@@ -224,6 +221,10 @@ impl SimpleComponent for QueueView {
                         },
                     },
                 },
+
+                // Set after the pages exist.
+                #[watch]
+                set_visible_child_name: if model.snapshot.now.is_some() { "content" } else { "empty" },
             },
         }
     }
@@ -450,10 +451,11 @@ fn history_row(
     position: u32,
     sender: &ComponentSender<QueueView>,
 ) -> (adw::ActionRow, ArtworkImage) {
+    // Plain text must be set before the title and subtitle, or GTK parses them as markup.
     let row = adw::ActionRow::builder()
+        .use_markup(false)
         .title(&item.title)
         .subtitle(&item.artist)
-        .use_markup(false)
         .activatable(true)
         .build();
     let artwork = ArtworkImage::shared();

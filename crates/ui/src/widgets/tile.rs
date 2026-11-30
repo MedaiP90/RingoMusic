@@ -165,14 +165,18 @@ pub fn heading_row(title: &str) -> gtk::Box {
 }
 
 /// Builds a small hidden Show More button for the right end of a heading. It
-/// activates `action`, which opens a page with all items. The caller sets the
-/// target and shows the button when more items exist.
+/// activates `action`, which opens a page with all items. The action takes a
+/// `(ss)` parameter. The caller sets the target and shows the button when
+/// more items exist.
 pub fn more_button(action: &str) -> gtk::Button {
     gtk::Button::builder()
         .label(gettext("Show More"))
         .valign(gtk::Align::Center)
         .margin_end(12)
         .css_classes(["flat", "section-more"])
+        // ponytail: empty placeholder of the action type, set before the name, so GTK
+        // does not warn about a missing target. The caller replaces it.
+        .action_target(&("", "").to_variant())
         .action_name(action)
         .visible(false)
         .build()

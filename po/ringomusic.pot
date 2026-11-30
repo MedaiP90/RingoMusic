@@ -987,6 +987,13 @@ msgid ""
 msgstr ""
 
 #: data/io.github.MedaiP90.RingoMusic.metainfo.xml
+msgid ""
+"RingoMusic writes fewer warnings in the log. Names with an ampersand (&), "
+"the start of the pages, and the Show More buttons do not cause warnings "
+"anymore."
+msgstr ""
+
+#: data/io.github.MedaiP90.RingoMusic.metainfo.xml
 msgid "This release makes the mini player less intrusive."
 msgstr ""
 

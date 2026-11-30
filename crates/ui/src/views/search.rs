@@ -298,9 +298,6 @@ impl SimpleComponent for SearchView {
 
             #[wrap(Some)]
             set_content = &gtk::Stack {
-                #[watch]
-                set_visible_child_name: model.phase.page(),
-
                 add_named[Some(Phase::Hint.page())] = &adw::StatusPage {
                     set_icon_name: Some("system-search-symbolic"),
                     #[watch]
@@ -319,6 +316,10 @@ impl SimpleComponent for SearchView {
                 add_named[Some(Phase::Failed.page())] = &failed_status.clone() -> adw::StatusPage {},
 
                 add_named[Some(Phase::Results.page())] = &results_page.clone() -> gtk::ScrolledWindow {},
+
+                // Set after the pages exist.
+                #[watch]
+                set_visible_child_name: model.phase.page(),
             },
         }
     }

@@ -114,8 +114,6 @@ impl SimpleComponent for ArtistAlbumsView {
 
                 append = &gtk::Stack {
                     set_vexpand: true,
-                    #[watch]
-                    set_visible_child_name: model.stack_page(),
 
                     add_named[Some(NO_ARTIST_PAGE)] = &adw::StatusPage {
                         set_icon_name: Some("avatar-default-symbolic"),
@@ -137,6 +135,10 @@ impl SimpleComponent for ArtistAlbumsView {
                         set_hscrollbar_policy: gtk::PolicyType::Never,
                         set_child: Some(&model.grid.view),
                     },
+
+                    // Set after the pages exist.
+                    #[watch]
+                    set_visible_child_name: model.stack_page(),
                 },
             },
         }
