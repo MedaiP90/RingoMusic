@@ -73,6 +73,8 @@ enum Behavior {
 struct FakeLauncher {
     behavior: Behavior,
     launches: Arc<AtomicUsize>,
+    /// Number of `api.write` requests that the fake engines received.
+    writes: Arc<AtomicUsize>,
     tasks: Arc<Mutex<Vec<AbortHandle>>>,
 }
 
@@ -81,12 +83,17 @@ impl FakeLauncher {
         Self {
             behavior,
             launches: Arc::default(),
+            writes: Arc::default(),
             tasks: Arc::default(),
         }
     }
 
     fn launch_count(&self) -> usize {
         self.launches.load(Ordering::SeqCst)
+    }
+
+    fn write_count(&self) -> usize {
+        self.writes.load(Ordering::SeqCst)
     }
 
     /// Stops the newest fake engine, like a crash.
@@ -103,9 +110,10 @@ impl Launcher for FakeLauncher {
         self.launches.fetch_add(1, Ordering::SeqCst);
         let socket_path = config.socket_path.clone();
         let behavior = self.behavior;
+        let writes = Arc::clone(&self.writes);
         let task = tokio::spawn(async move {
             match behavior {
-                Behavior::Serve => serve(&socket_path).await,
+                Behavior::Serve => serve(&socket_path, &writes).await,
                 Behavior::Incompatible => report_incompatible(&socket_path).await,
                 Behavior::WrongProtocol => report_wrong_protocol(&socket_path).await,
                 Behavior::Silent => std::future::pending().await,
@@ -142,8 +150,9 @@ impl ChildProcess for FakeProcess {
     }
 }
 
-/// The engine side of the protocol, in short form.
-async fn serve(socket_path: &std::path::Path) {
+/// The engine side of the protocol, in short form. Counts the `api.write` requests
+/// in `write_count`.
+async fn serve(socket_path: &std::path::Path, write_count: &AtomicUsize) {
     let stream = UnixStream::connect(socket_path)
         .await
         .expect("fake engine connects");
@@ -161,6 +170,7 @@ async fn serve(socket_path: &std::path::Path) {
         let reply = if request["method"] == "auth.status" {
             json!({"result": {"authorized": true, "storefront": "us"}})
         } else if request["method"] == "api.write" {
+            write_count.fetch_add(1, Ordering::SeqCst);
             write_reply(&request["params"])
         } else {
             json!({"result": null})
@@ -387,17 +397,19 @@ async fn protocol_mismatch_is_not_restarted_until_requested() {
     engine.shutdown().await.expect("shutdown works");
 }
 
-/// Starts a fake engine and returns a transport that is ready to use.
-async fn ready_transport(name: &str) -> (TestDir, Arc<SidecarEngine>, SidecarTransport) {
+/// Starts a fake engine and returns a transport that is ready to use, with the
+/// launcher that counts the requests.
+async fn ready_transport(
+    name: &str,
+) -> (TestDir, Arc<SidecarEngine>, SidecarTransport, FakeLauncher) {
     let dir = TestDir::new(name);
-    let engine = Arc::new(
-        SidecarEngine::start_with(FakeLauncher::new(Behavior::Serve), dir.config())
-            .expect("engine starts"),
-    );
+    let launcher = FakeLauncher::new(Behavior::Serve);
+    let engine =
+        Arc::new(SidecarEngine::start_with(launcher.clone(), dir.config()).expect("engine starts"));
     let mut events = engine.events();
     assert_eq!(next_event(&mut events).await, EngineEvent::Ready);
     let transport = SidecarTransport::new(Arc::clone(&engine));
-    (dir, engine, transport)
+    (dir, engine, transport, launcher)
 }
 
 fn post(path: &str) -> WriteRequest<'_> {
@@ -411,7 +423,7 @@ fn post(path: &str) -> WriteRequest<'_> {
 
 #[tokio::test]
 async fn transport_write_returns_the_response() {
-    let (_dir, engine, transport) = ready_transport("write-ok").await;
+    let (_dir, engine, transport, _launcher) = ready_transport("write-ok").await;
 
     let response = transport.write(post("/v1/me/library")).await;
 
@@ -424,7 +436,7 @@ async fn transport_write_returns_the_response() {
 
 #[tokio::test]
 async fn transport_write_returns_none_for_an_empty_response() {
-    let (_dir, engine, transport) = ready_transport("write-empty").await;
+    let (_dir, engine, transport, _launcher) = ready_transport("write-empty").await;
 
     let response = transport.write(post("/v1/me/favorites")).await;
 
@@ -434,7 +446,7 @@ async fn transport_write_returns_none_for_an_empty_response() {
 
 #[tokio::test]
 async fn transport_write_maps_an_engine_error() {
-    let (_dir, engine, transport) = ready_transport("write-error").await;
+    let (_dir, engine, transport, _launcher) = ready_transport("write-error").await;
 
     let response = transport.write(post("/v1/me/library/playlists")).await;
 
@@ -448,14 +460,33 @@ async fn transport_write_maps_an_engine_error() {
 }
 
 #[tokio::test]
-async fn transport_write_rejects_a_path_outside_me() {
-    let (_dir, engine, transport) = ready_transport("write-invalid").await;
+async fn transport_write_rejects_a_path_outside_me_without_a_request() {
+    let (_dir, engine, transport, launcher) = ready_transport("write-invalid").await;
+    let path = "/v1/catalog/us/songs";
+    let expected = crate::protocol::ApiWriteRequest {
+        method: crate::protocol::WriteMethod::Post,
+        path: path.to_owned(),
+        query: std::collections::BTreeMap::new(),
+        body: None,
+    }
+    .validate()
+    .expect_err("path is outside the patterns")
+    .to_string();
 
-    let response = transport.write(post("/v1/catalog/us/songs")).await;
+    let response = transport.write(post(path)).await;
 
-    assert!(matches!(
-        response,
-        Err(ringo_am_api::Error::Transport(TransportError::Other { .. }))
-    ));
+    match response {
+        Err(ringo_am_api::Error::Transport(TransportError::Other { message })) => {
+            assert_eq!(message, expected);
+        }
+        other => panic!("expected the validate() error, got {other:?}"),
+    }
+    assert_eq!(launcher.write_count(), 0);
+    // A permitted write reaches the fake engine, so the counter works.
+    transport
+        .write(post("/v1/me/library"))
+        .await
+        .expect("write works");
+    assert_eq!(launcher.write_count(), 1);
     engine.shutdown().await.expect("shutdown works");
 }
