@@ -38,6 +38,7 @@ crates/ui/src/views/queue.rs
 crates/ui/src/views/search.rs
 crates/ui/src/views/sections.rs
 crates/ui/src/widgets/detail_header.rs
+crates/ui/src/widgets/now_playing_mark.rs
 crates/ui/src/widgets/player_bar.rs
 crates/ui/src/widgets/queue_row.rs
 crates/ui/src/widgets/song_row.rs

@@ -10,7 +10,9 @@ use tokio::sync::{broadcast, mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 use tracing::warn;
 
-use crate::protocol::{ApiWriteRequest, AuthStatus, QueueKind, RepeatMode, ToEngine};
+use crate::protocol::{
+    ApiWriteRequest, AuthStatus, QueueKind, RepeatMode, ToEngine, ValidatedWrite,
+};
 use crate::supervisor::{self, Launcher, Outputs, Supervisor, SystemLauncher};
 use crate::{EngineConfig, EngineEvent, Error, ItemId, PlaybackEngine, Result, RpcConnection};
 
@@ -103,8 +105,8 @@ impl SidecarEngine {
     /// request is not allowed (see [`ApiWriteRequest::validate`]). Also returns
     /// an error if the engine is not ready, does not answer, or the API call fails.
     pub async fn api_write(&self, request: ApiWriteRequest) -> Result<Value> {
-        request.validate()?;
-        self.call(ToEngine::ApiWrite(request), CALL_TIMEOUT).await
+        let write = ValidatedWrite::try_from(request)?;
+        self.call(ToEngine::ApiWrite(write), CALL_TIMEOUT).await
     }
 
     async fn call(&self, request: ToEngine, timeout: Duration) -> Result<Value> {

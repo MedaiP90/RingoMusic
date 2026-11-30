@@ -84,14 +84,29 @@ Rust owns all state. The engine plays audio and sends Apple Music API requests. 
 
 ## Memory use
 
-The player is a Chromium engine with several processes, so it uses more memory than a native player. Measured values (RingoMusic 1.3.1 Flatpak, CastLabs Electron `v45.2.1+wvcus`, Manjaro, 45 minutes of playback without UI navigation):
+The player is a Chromium engine with several processes, so it uses more memory than a native player. The engine does not use hardware acceleration: its window is hidden, so it does not need the GPU. Measured values (RingoMusic 1.3.2 release build from source with `cargo run --release -p ringomusic`, CastLabs Electron `v45.2.1+wvcus`, Manjaro, 2 hours of playback without UI navigation):
 
 | Measure | Engine processes (sum) | `ringomusic` process |
 |---|---|---|
-| RSS | about 1550 MB | about 336 MB |
-| PSS | about 870 MB | about 222 MB |
+| RSS | about 1145 MB | about 298 MB |
+| PSS | about 512 MB | about 191 MB |
 
-RSS counts shared pages more than one time for each process, so PSS is the real cost. Engine PSS increased from 836 MB to 869 MB in the first 20 minutes, then stayed almost flat (874 MB at the end). The `ringomusic` process stayed flat. UI navigation increases the memory of the `ringomusic` process.
+RSS counts shared pages more than one time for each process, so PSS is the real cost. Engine PSS increased from 496 MB to 500 MB in the first 20 minutes and was 512 MB at the end. The `ringomusic` process increased from 181 MB to 191 MB PSS. The GTK GPU renderer uses about 48 MB of the `ringomusic` process. UI navigation increases the memory of the `ringomusic` process.
+
+Engine PSS by process type at the end:
+
+| Process | PSS |
+|---|---|
+| Renderer (music.apple.com) | 178 MB |
+| Browser (x2) | 112 MB |
+| Widevine CDM | 103 MB |
+| GPU process (software) | 35 MB |
+| Network service | 31 MB |
+| Zygote (x3) | 24 MB |
+| Audio service | 21 MB |
+| Broker | 5 MB |
+
+Version 1.3.1 with hardware acceleration used about 870 MB engine PSS, so 1.3.2 uses about 40% less.
 
 ## Library functions
 

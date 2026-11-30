@@ -65,6 +65,9 @@ function configureChromium(): void {
   // The Rust side owns the MPRIS player and the media keys. Without this,
   // Chromium publishes a second MPRIS player.
   app.commandLine.appendSwitch('disable-features', 'MediaSessionService,HardwareMediaKeyHandling');
+  // The window is almost always hidden, so it does not need GPU rendering. This saves about
+  // 340 MB in the GPU and renderer processes. Audio decoding and Widevine do not use the GPU.
+  app.disableHardwareAcceleration();
 }
 
 configureChromium();

@@ -383,9 +383,6 @@ impl SimpleComponent for LibraryView {
 
             #[wrap(Some)]
             set_content = &gtk::Stack {
-                #[watch]
-                set_visible_child_name: model.phase.page(),
-
                 add_named[Some(Phase::Loading.page())] = &detail_frame::loading_spinner() -> adw::Spinner {},
 
                 add_named[Some(Phase::Empty.page())] = &adw::StatusPage {
@@ -403,6 +400,10 @@ impl SimpleComponent for LibraryView {
                 add_named[Some(Phase::Failed.page())] = &failed_status.clone() -> adw::StatusPage {},
 
                 add_named[Some(Phase::Content.page())] = &body.clone() -> gtk::Widget {},
+
+                // Set after the pages exist.
+                #[watch]
+                set_visible_child_name: model.phase.page(),
             },
         }
     }

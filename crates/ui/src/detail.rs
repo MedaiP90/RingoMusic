@@ -438,34 +438,51 @@ async fn load_library_artist(api: &ApiClient, id: &str) -> ApiResult<ArtistData>
 }
 
 /// Loads the album and the artist of a song, for the links of the player.
-/// `id` is a catalog ID or a library ID.
+/// `id` is a catalog ID or a library ID. A library song that Apple links to a catalog song gets
+/// the catalog album and artist: its library album can be missing, for example when only a
+/// playlist holds the song.
 ///
 /// # Errors
 ///
 /// Returns an error if the request fails or the song does not exist.
 pub async fn load_song_links(api: &ApiClient, storefront: &str, id: &str) -> ApiResult<SongLinks> {
-    let (links, catalog_id) = if is_library_id(id) {
-        let song = endpoints::library_song(api, &LibrarySongId::from(id.to_owned())).await?;
-        let catalog_id = song
-            .attributes
-            .play_params
-            .and_then(|params| params.catalog_id);
-        let links = song
-            .relationships
-            .map(|links| (links.albums, links.artists));
-        (links, catalog_id)
-    } else {
-        let song = endpoints::song(api, storefront, &SongId::from(id.to_owned())).await?;
-        let links = song
-            .relationships
-            .map(|links| (links.albums, links.artists));
-        (links, Some(id.to_owned()))
-    };
-    let (albums, artists) = links.unwrap_or_default();
+    if !is_library_id(id) {
+        return load_catalog_song_links(api, storefront, id).await;
+    }
+    let song = endpoints::library_song(api, &LibrarySongId::from(id.to_owned())).await?;
+    let catalog_id = song
+        .attributes
+        .play_params
+        .and_then(|params| params.catalog_id);
+    if let Some(catalog_id) = catalog_id {
+        return load_catalog_song_links(api, storefront, &catalog_id).await;
+    }
+    let (albums, artists) = song
+        .relationships
+        .map(|links| (links.albums, links.artists))
+        .unwrap_or_default();
     Ok(SongLinks {
         album_id: first_id(albums.as_ref()),
         artist_id: first_id(artists.as_ref()),
-        catalog_id,
+        catalog_id: None,
+    })
+}
+
+/// Loads the catalog album and artist of the catalog song `id`.
+async fn load_catalog_song_links(
+    api: &ApiClient,
+    storefront: &str,
+    id: &str,
+) -> ApiResult<SongLinks> {
+    let song = endpoints::song(api, storefront, &SongId::from(id.to_owned())).await?;
+    let (albums, artists) = song
+        .relationships
+        .map(|links| (links.albums, links.artists))
+        .unwrap_or_default();
+    Ok(SongLinks {
+        album_id: first_id(albums.as_ref()),
+        artist_id: first_id(artists.as_ref()),
+        catalog_id: Some(id.to_owned()),
     })
 }
 

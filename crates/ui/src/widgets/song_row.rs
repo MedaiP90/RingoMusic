@@ -26,6 +26,7 @@ use crate::item::SongItem;
 use crate::item_actions::{ADD_TO_QUEUE, OPEN_ALBUM, OPEN_ARTIST, PLAY_ITEM, PLAY_NEXT};
 use crate::name_filter::NameFilter;
 use crate::widgets::artwork_image::ArtworkImage;
+use crate::widgets::now_playing_mark::NowPlayingMark;
 use crate::widgets::player_bar::format_time;
 
 /// Size of the artwork in pixels.
@@ -77,6 +78,8 @@ pub struct SongRowWidgets {
     favorite: FavoriteButton,
     /// The "Suggest Less" item of the menu. It reads its status when the menu opens.
     dislike: DislikeControl,
+    /// The bars over the lead and the accent title while the song of the row plays.
+    now_playing: NowPlayingMark,
 }
 
 impl RelmListItem for SongRow {
@@ -118,9 +121,14 @@ impl SongRowWidgets {
             .build();
         lead.append(&badge);
         lead.append(artwork.widget());
-        root.append(&build_play_overlay(&root, &lead, list_item));
-
         let (texts, title, artist) = title_artist_texts();
+        let now_playing = NowPlayingMark::new(&title, ARTWORK_SIZE);
+        root.append(&build_play_overlay(
+            &root,
+            &lead,
+            now_playing.widget(),
+            list_item,
+        ));
         root.append(&texts);
 
         let explicit = gtk::Label::builder()
@@ -169,6 +177,7 @@ impl SongRowWidgets {
             menu,
             favorite,
             dislike,
+            now_playing,
         };
         (root, widgets)
     }
@@ -188,6 +197,7 @@ impl SongRowWidgets {
         control.queue_status();
         self.dislike.set_item(item.catalog_item());
         self.dislike.queue_status();
+        self.now_playing.set_song(item);
     }
 
     fn show_lead(&self, artwork_template: Option<&str>, lead: Lead) {
@@ -206,11 +216,12 @@ impl SongRowWidgets {
     }
 }
 
-/// Puts a play button over `lead`. It shows while the pointer is over `row`.
+/// Puts `mark` and a play button over `lead`. The button shows while the pointer is over `row`.
 /// A press on it activates the row, like a double click does.
 fn build_play_overlay(
     row: &gtk::Box,
     lead: &gtk::Box,
+    mark: &gtk::Box,
     list_item: Option<&gtk::ListItem>,
 ) -> gtk::Overlay {
     let button = gtk::Button::builder()
@@ -234,6 +245,7 @@ fn build_play_overlay(
     // free space of the row: the title does.
     overlay.set_hexpand(false);
     overlay.set_child(Some(lead));
+    overlay.add_overlay(mark);
     overlay.add_overlay(&button);
     overlay
 }

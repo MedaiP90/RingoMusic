@@ -108,10 +108,11 @@ fn build_facts(data: &ArtistData) -> Option<adw::PreferencesGroup> {
     let group = adw::PreferencesGroup::new();
     for (label, value) in facts {
         group.add(
+            // Plain text must be set before the title and subtitle, or GTK parses them as markup.
             &adw::ActionRow::builder()
+                .use_markup(false)
                 .title(label)
                 .subtitle(value)
-                .use_markup(false)
                 .css_classes(["property"])
                 .build(),
         );

@@ -95,7 +95,7 @@ pub enum ToEngine {
     /// or `null` for an empty response. Rust checks the request with
     /// [`ApiWriteRequest::validate`] before it sends it.
     #[serde(rename = "api.write")]
-    ApiWrite(ApiWriteRequest),
+    ApiWrite(ValidatedWrite),
     /// Asks the engine to quit.
     #[serde(rename = "engine.shutdown")]
     EngineShutdown,
@@ -188,6 +188,29 @@ pub struct ApiWriteRequest {
     /// JSON body, or none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body: Option<serde_json::Value>,
+}
+
+/// A write request that passed [`ApiWriteRequest::validate`]. Only [`TryFrom`] can
+/// create it, also when serde deserializes it. Thus no code can send an `api.write`
+/// that is not permitted. The JSON and the schema are the same as [`ApiWriteRequest`].
+#[derive(Clone, Debug, PartialEq, schemars::JsonSchema, serde::Deserialize, serde::Serialize)]
+#[serde(try_from = "ApiWriteRequest", into = "ApiWriteRequest")]
+#[schemars(rename = "ApiWriteRequest", description = "Params of `api.write`.")]
+pub struct ValidatedWrite(ApiWriteRequest);
+
+impl TryFrom<ApiWriteRequest> for ValidatedWrite {
+    type Error = Error;
+
+    fn try_from(request: ApiWriteRequest) -> Result<Self> {
+        request.validate()?;
+        Ok(Self(request))
+    }
+}
+
+impl From<ValidatedWrite> for ApiWriteRequest {
+    fn from(write: ValidatedWrite) -> Self {
+        write.0
+    }
 }
 
 impl ApiWriteRequest {

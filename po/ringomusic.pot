@@ -776,7 +776,7 @@ msgstr ""
 msgid "Nothing is up next."
 msgstr ""
 
-#: crates/ui/src/views/queue.rs
+#: crates/ui/src/views/queue.rs crates/ui/src/widgets/now_playing_mark.rs
 msgid "Now Playing"
 msgstr ""
 
@@ -958,6 +958,39 @@ msgstr ""
 
 #: data/io.github.MedaiP90.RingoMusic.metainfo.xml
 msgid "The narrow layout"
+msgstr ""
+
+#: data/io.github.MedaiP90.RingoMusic.metainfo.xml
+msgid ""
+"This release makes RingoMusic use less memory and shows which song plays in "
+"the song lists."
+msgstr ""
+
+#: data/io.github.MedaiP90.RingoMusic.metainfo.xml
+msgid ""
+"The playback engine does not use the graphics card anymore. Its window is "
+"hidden, so it does not need it. The engine now uses about 40% less memory."
+msgstr ""
+
+#: data/io.github.MedaiP90.RingoMusic.metainfo.xml
+msgid ""
+"The song lists mark the song that plays. Small bars move over its artwork or "
+"track number, and its title shows in the accent color. The bars stop while "
+"the song is paused."
+msgstr ""
+
+#: data/io.github.MedaiP90.RingoMusic.metainfo.xml
+msgid ""
+"A click on the cover in the player opens the album of a library song also "
+"right after the start. Before, the album did not open when only a playlist "
+"held the song."
+msgstr ""
+
+#: data/io.github.MedaiP90.RingoMusic.metainfo.xml
+msgid ""
+"RingoMusic writes fewer warnings in the log. Names with an ampersand (&), "
+"the start of the pages, and the Show More buttons do not cause warnings "
+"anymore."
 msgstr ""
 
 #: data/io.github.MedaiP90.RingoMusic.metainfo.xml
